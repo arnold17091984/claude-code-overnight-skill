@@ -102,6 +102,12 @@ XMLHttpRequest.prototype.send = function() {
   return originalXHRSend.apply(this, arguments);
 };
 
+// === ダイアログオーバーライド ===
+// confirm/alert/prompt を無害化し、破壊的操作の誤実行を防止
+window.confirm = () => false;
+window.alert = () => {};
+window.prompt = () => null;
+
 'interceptors_installed';
 ```
 
@@ -110,6 +116,9 @@ XMLHttpRequest.prototype.send = function() {
 ### Step 3.2: ログイン
 
 `config.json` からテストアカウント情報を読み取り:
+
+環境変数解決: `email`/`password` の値が `$` で始まる場合、対応する環境変数の値に置換する。
+環境変数が未設定の場合: `SKIPPED (test credentials not configured — set $OVERNIGHT_TEST_EMAIL and $OVERNIGHT_TEST_PASSWORD)` として Phase 4 へ。
 
 1. `puppeteer_navigate` → ログインページ
 2. `puppeteer_fill` → メール/パスワード入力
@@ -248,11 +257,15 @@ grep -r 'path.*["\x27]/' --include="*.tsx" --include="*.jsx" | sed 's/.*path.*["
 3. 表示されない場合: `[HIGH] INTERACTIVE — Form accepts empty submission on /page`
 
 **テスト2: 異常値**
-1. テキスト入力に `<script>alert('xss')</script>` を入力
-2. 数値入力に `999999999999` を入力
-3. メール入力に `not-an-email` を入力
-4. submit → エラーハンドリングされるか確認
-5. XSS が実行された場合: `[CRITICAL] SECURITY — XSS vulnerability in form on /page`
+1. フォームの submit イベントを `e.preventDefault()` で傍受し、実際の送信を防止:
+   ```javascript
+   form.addEventListener('submit', (e) => e.preventDefault(), { capture: true, once: true });
+   ```
+2. テキスト入力に `<script>alert('xss')</script>` を入力
+3. 数値入力に `999999999999` を入力
+4. メール入力に `not-an-email` を入力
+5. submit → バリデーション・サニタイズが機能するか確認 (実際のリクエストは送信されない)
+6. DOM 内に未エスケープの `<script>` タグが出現した場合: `[CRITICAL] SECURITY — XSS vulnerability in form on /page`
 
 **テスト3: 正常値** (config にテストデータがある場合)
 1. 適切な値を入力
@@ -662,6 +675,6 @@ Phase 8 で修正を行った場合のみ実行。
 
 修正が新しい問題を引き起こした場合:
 1. 該当コミットを特定
-2. `git revert <commit-hash> --no-edit`
-3. issue を `[REVERTED]` に更新
+2. `git revert <commit-hash> --no-edit || { git revert --abort; echo "[WARN] revert conflict, marking as NEEDS_MANUAL_REVIEW"; }`
+3. issue を `[REVERTED]` (成功時) または `[NEEDS_MANUAL_REVIEW]` (コンフリクト時) に更新
 4. 朝レポートに記録: "Phase 9 で回帰検出、commit X を revert"

@@ -36,7 +36,7 @@
     },
     "2": {
       "enabled": true,
-      "description": "コードQA (flow-qa 5パス)",
+      "description": "コードQA + テスト品質 + API契約テスト",
       "scan_scope": "full_project",
       "include_medium_severity": true,
       "max_fix_loops": 8
@@ -50,13 +50,18 @@
         "email_field": "input[name='email'], input[type='email']",
         "password_field": "input[name='password'], input[type='password']",
         "submit_selector": "button[type='submit']",
-        "email": "",
-        "password": ""
+        "email": "$OVERNIGHT_TEST_EMAIL",
+        "password": "$OVERNIGHT_TEST_PASSWORD"
       },
       "pages": "auto",
       "max_buttons_per_page": 20,
       "skip_destructive_buttons": true,
-      "destructive_keywords": ["削除", "delete", "remove", "キャンセル", "cancel", "destroy", "drop", "reset"],
+      "destructive_keywords": [
+        "削除", "delete", "remove", "キャンセル", "cancel", "destroy", "drop", "reset",
+        "purge", "clear", "wipe", "revoke", "terminate", "disable", "deactivate",
+        "archive", "unsubscribe", "logout", "sign out", "close account",
+        "無効化", "退会", "解約", "取り消し", "初期化", "クリア", "ログアウト", "アーカイブ"
+      ],
       "test_forms": true,
       "test_toggles": true,
       "test_dead_clicks": true,
@@ -71,7 +76,6 @@
       "test_error_pages": true,
       "xss_test_payloads": [
         "<script>alert('xss')</script>",
-        "' OR '1'='1",
         "<img src=x onerror=alert('xss')>"
       ]
     },
@@ -108,7 +112,8 @@
       "slow_query_threshold_ms": 100,
       "check_n_plus_one": true,
       "check_bundle_size": true,
-      "check_memory_patterns": true
+      "check_memory_patterns": true,
+      "chaos": false
     },
     "6": {
       "enabled": true,
